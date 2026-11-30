@@ -117,7 +117,7 @@ Vendor:   cPanel, Inc.
 Name:     %{?scl_prefix}php
 Version:  8.6.0
 # Doing release_prefix this way for Release allows for OBS-proof versioning, See EA-4588 for more details
-%define release_prefix 3
+%define release_prefix 4
 Release:  %{release_prefix}%{?dist}.cpanel
 # All files licensed under PHP version 3.01, except
 # Zend is licensed under Zend
@@ -126,7 +126,7 @@ License:  PHP and Zend and BSD
 Group:    Development/Languages
 URL:      http://www.php.net/
 
-%global litespeed_version 8.1
+%global litespeed_version 8.5
 
 Source0: php-%{version}.tar.bz2
 Source1: https://www.litespeedtech.com/packages/lsapi/php-litespeed-%{litespeed_version}.tgz
@@ -914,11 +914,6 @@ cp ext/bcmath/libbcmath/LICENSE libbcmath_LICENSE
 pushd sapi
 tar -xvf %{SOURCE1} --exclude=Makefile.frag --exclude=config.m4
 cp litespeed-%{litespeed_version}/* litespeed
-# TEMPORARY: php-litespeed 8.1 (2022) still uses WRONG_PARAM_COUNT and zval_dtor(), both removed
-# in PHP 8.6 (see UPGRADING.INTERNALS); swap in the documented replacements. Drop this sed+grep
-# once litespeed_version is bumped to an LSAPI release that builds against 8.6 unmodified.
-sed -i -e 's/WRONG_PARAM_COUNT;/zend_wrong_param_count(); RETURN_THROWS();/' -e 's/\bzval_dtor(/zval_ptr_dtor_nogc(/g' litespeed/lsapi_main.c
-if grep -qE 'WRONG_PARAM_COUNT|\bzval_dtor\(' litespeed/lsapi_main.c; then echo "removed PHP APIs still present in litespeed" >&2; exit 1; fi
 popd
 
 # Multiple builds for multiple SAPIs
@@ -1614,6 +1609,9 @@ fi
 %files zip -f files.zip
 
 %changelog
+* Mon Nov 30 2026 Cory McIntire <cory.mcintire@webpros.com> - 8.6.0-4
+- EA-13677: Update php-litespeed to 8.5
+
 * Mon Nov 23 2026 Dan Muey <daniel.muey@webpros.com> - 8.6.0-3
 - EA4-421: Ignore request-supplied PHP_ADMIN_VALUE (FPM)
 
